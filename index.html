@@ -195,6 +195,23 @@
             font-size: 0.85rem; font-weight: 600; cursor: pointer; touch-action: manipulation;
         }
         .tool-btn.off { opacity: .5; text-decoration: line-through; }
+        .tool-btn.live { border-color: var(--accent-color); color: var(--accent-color); }
+
+        /* Sesle sayma paneli */
+        .voice-panel { width: 100%; margin-top: 10px; padding: 12px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; display: flex; flex-direction: column; gap: 10px; }
+        .voice-panel[hidden] { display: none; }
+        .voice-meter { position: relative; height: 10px; border-radius: 999px; background: var(--btn-bg); border: 1px solid var(--border-color); overflow: hidden; direction: ltr; transition: box-shadow .12s; }
+        .voice-meter.hit { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 45%, transparent); }
+        .voice-meter-fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: var(--accent-color); opacity: .75; }
+        .voice-meter-mark { position: absolute; top: 0; bottom: 0; left: 45.45%; width: 2px; background: var(--text-muted); }
+        .voice-status { font-size: 0.8rem; color: var(--text-muted); min-height: 1.2em; line-height: 1.4; }
+        .voice-status.err { color: #e5484d; }
+        .voice-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.82rem; color: var(--text-color); }
+        .voice-row input[type=range] { flex: 1; max-width: 55%; accent-color: var(--accent-color); }
+        .voice-gaps { display: flex; gap: 6px; }
+        .voice-gap { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--btn-bg); color: var(--text-color); font: inherit; font-size: 0.8rem; cursor: pointer; touch-action: manipulation; }
+        .voice-gap.active { border-color: var(--accent-color); color: var(--accent-color); font-weight: 700; }
+        .voice-hint { font-size: 0.72rem; color: var(--text-muted); line-height: 1.45; }
         @media (hover: hover) {
             .tool-btn:hover { background-color: var(--btn-hover); }
         }
@@ -368,6 +385,23 @@
         <button type="button" class="tool-btn" id="btnVib" onclick="toggleVib()"></button>
         <button type="button" class="tool-btn" onclick="undoCount()" data-i18n="btn_undo">↶ Geri Al</button>
     </div>
+    <div class="tools">
+        <button type="button" class="tool-btn" id="btnVoice" onclick="toggleVoice()" aria-pressed="false"></button>
+    </div>
+    <div class="voice-panel" id="voicePanel" hidden>
+        <div class="voice-meter" id="voiceMeter" aria-hidden="true"><div class="voice-meter-fill" id="voiceFill"></div><div class="voice-meter-mark"></div></div>
+        <div class="voice-status" id="voiceStatus" role="status" aria-live="polite"></div>
+        <label class="voice-row"><span data-i18n="voice_sens">Hassasiyet</span><input type="range" id="voiceSens" min="1" max="10" step="1"></label>
+        <div class="voice-row"><span data-i18n="voice_len">Zikir uzunluğu</span>
+            <div class="voice-gaps" id="voiceGaps" role="group">
+                <button type="button" class="voice-gap" data-gap="short" data-i18n="gap_short">Kısa</button>
+                <button type="button" class="voice-gap" data-gap="mid" data-i18n="gap_mid">Orta</button>
+                <button type="button" class="voice-gap" data-gap="long" data-i18n="gap_long">Uzun</button>
+            </div>
+        </div>
+        <div class="voice-hint" data-i18n="gap_hint"></div>
+        <div class="voice-hint" data-i18n="voice_note"></div>
+    </div>
 </div>
 
 <div class="modal-overlay" id="targetModal" onclick="closeTargetModalOutside(event)">
@@ -398,7 +432,14 @@
             sound_on: "🔊 Ses", sound_off: "🔇 Ses", vib_on: "📳 Titreşim", vib_off: "📴 Titreşim",
             modal_title: "Hedef Seçiniz", modal_custom_label: "Özel Hedef Yazın:", modal_close: "Tamam",
             remainder_text: "Kalan: ", rounds_text: "Tur: ", total_text: "Toplam: ",
-            reset_confirm: "Sayacı sıfırlamak istediğinize emin misiniz?"
+            reset_confirm: "Sayacı sıfırlamak istediğinize emin misiniz?",
+            voice_off: "🎙️ Sesle Say", voice_on: "🎙️ Dinliyor (kapat)", voice_sens: "Hassasiyet", voice_len: "Zikir uzunluğu",
+            gap_short: "Kısa", gap_mid: "Orta", gap_long: "Uzun",
+            gap_hint: "Kısa: Allah, Hû · Orta: Sübhanallah · Uzun: Elhamdülillah, Allahu Ekber. Her zikir bir kez sayılır; zikirler arasında kısa bir ara bırakın.",
+            voice_note: "Ses yalnızca bu cihazda işlenir; kaydedilmez ve gönderilmez. Sesle sayarken uygulama sesleri kapalıdır. Ekran açık kalır.",
+            voice_calib: "Ortam dinleniyor… birkaç saniye sessiz kalın", voice_ready: "Dinliyor — zikre başlayabilirsiniz",
+            voice_err_denied: "Mikrofon izni verilmedi. Tarayıcı ayarlarından izin verip tekrar deneyin.",
+            voice_err_none: "Mikrofon bulunamadı.", voice_err_unsupported: "Bu tarayıcı mikrofonla sayımı desteklemiyor.", voice_err_generic: "Mikrofon açılamadı."
         },
         en: {
             page_title: "Digital Tasbih | Ayetin Vakti", home_title: "Home", theme_title: "Toggle Theme",
@@ -409,7 +450,14 @@
             sound_on: "🔊 Sound", sound_off: "🔇 Sound", vib_on: "📳 Vibration", vib_off: "📴 Vibration",
             modal_title: "Select Target", modal_custom_label: "Custom Target:", modal_close: "Done",
             remainder_text: "Remaining: ", rounds_text: "Rounds: ", total_text: "Total: ",
-            reset_confirm: "Are you sure you want to reset the counter?"
+            reset_confirm: "Are you sure you want to reset the counter?",
+            voice_off: "🎙️ Count by voice", voice_on: "🎙️ Listening (turn off)", voice_sens: "Sensitivity", voice_len: "Dhikr length",
+            gap_short: "Short", gap_mid: "Medium", gap_long: "Long",
+            gap_hint: "Short: Allah, Hu · Medium: Subhanallah · Long: Alhamdulillah, Allahu Akbar. Each dhikr counts once; leave a short pause between them.",
+            voice_note: "Audio is processed only on this device; it is not recorded or sent anywhere. App sounds are muted while counting by voice. The screen stays on.",
+            voice_calib: "Listening to the room… stay quiet for a few seconds", voice_ready: "Listening — you can start your dhikr",
+            voice_err_denied: "Microphone permission was not granted. Allow it in your browser settings and try again.",
+            voice_err_none: "No microphone found.", voice_err_unsupported: "This browser does not support counting by microphone.", voice_err_generic: "Could not start the microphone."
         },
         ar: {
             page_title: "المسبحة الإلكترونية | آية الوقت", home_title: "الرئيسية", theme_title: "تغيير المظهر",
@@ -420,7 +468,14 @@
             sound_on: "🔊 الصوت", sound_off: "🔇 الصوت", vib_on: "📳 الاهتزاز", vib_off: "📴 الاهتزاز",
             modal_title: "اختر الهدف", modal_custom_label: "هدف مخصص:", modal_close: "تم",
             remainder_text: "المتبقي: ", rounds_text: "الدورات: ", total_text: "المجموع: ",
-            reset_confirm: "هل أنت متأكد من رغبتك في تصفير العداد؟"
+            reset_confirm: "هل أنت متأكد من رغبتك في تصفير العداد؟",
+            voice_off: "🎙️ العد بالصوت", voice_on: "🎙️ يستمع (إيقاف)", voice_sens: "الحساسية", voice_len: "طول الذكر",
+            gap_short: "قصير", gap_mid: "متوسط", gap_long: "طويل",
+            gap_hint: "قصير: الله، هو · متوسط: سبحان الله · طويل: الحمد لله، الله أكبر. يُحسب كل ذكر مرة واحدة؛ اترك وقفة قصيرة بين الأذكار.",
+            voice_note: "يُعالَج الصوت على هذا الجهاز فقط؛ لا يُسجَّل ولا يُرسَل. تُغلَق أصوات التطبيق أثناء العد بالصوت. تبقى الشاشة مضاءة.",
+            voice_calib: "جارٍ الاستماع للمحيط… التزم الصمت لبضع ثوانٍ", voice_ready: "يستمع — يمكنك البدء بالذكر",
+            voice_err_denied: "لم يتم السماح باستخدام الميكروفون. اسمح به من إعدادات المتصفح ثم حاول مجدداً.",
+            voice_err_none: "لم يتم العثور على ميكروفون.", voice_err_unsupported: "هذا المتصفح لا يدعم العد بالميكروفون.", voice_err_generic: "تعذّر تشغيل الميكروفون."
         }
     };
 
@@ -449,6 +504,7 @@
     let soundOn = localStorage.getItem('zikir_sound') !== '0';
     let vibOn = localStorage.getItem('zikir_vib') !== '0';
     let audioCtx = null, wakeLock = null;
+    let voiceOn = false;   // sesle sayma açıkken uygulama sesleri kapanır (mikrofon kendi tıkını saymasın)
 
     const targetModal = document.getElementById('targetModal');
     const customInput = document.getElementById('customTargetInput');
@@ -478,7 +534,7 @@
 
     // ===================== SES / TİTREŞİM / EKRAN =====================
     function playClickSound(freq, duration) {
-        if (!soundOn) return;
+        if (!soundOn || voiceOn) return;
         try {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -492,6 +548,8 @@
     }
     // DÜZELTME: Sayfa "titreşim destekli" diyordu ama hiç titreşim yoktu
     function haptic(pattern) {
+        // Sesle sayarken kısa titreşimler mikrofona karışmasın; yalnızca hedef tamamlanınca titrer ve o sırada saymaz
+        if (voiceOn) { if (!Array.isArray(pattern)) return; if (vibOn && navigator.vibrate) voiceBlock(800); }
         if (vibOn && navigator.vibrate) { try { navigator.vibrate(pattern); } catch (e) { /* desteklenmiyor */ } }
     }
     async function keepAwake() {
@@ -501,10 +559,151 @@
         const s = document.getElementById('btnSound'), v = document.getElementById('btnVib');
         s.textContent = soundOn ? t.sound_on : t.sound_off; s.classList.toggle('off', !soundOn);
         v.textContent = vibOn ? t.vib_on : t.vib_off; v.classList.toggle('off', !vibOn);
+        const vo = document.getElementById('btnVoice');
+        if (vo) { vo.textContent = voiceOn ? t.voice_on : t.voice_off; vo.classList.toggle('live', voiceOn); vo.setAttribute('aria-pressed', voiceOn ? 'true' : 'false'); }
     }
     function toggleSound() { soundOn = !soundOn; localStorage.setItem('zikir_sound', soundOn ? '1' : '0'); updateToolButtons(); }
     function toggleVib() { vibOn = !vibOn; localStorage.setItem('zikir_vib', vibOn ? '1' : '0'); updateToolButtons(); if (vibOn) haptic(30); }
 
+
+
+    // ===================== SESLE SAYMA (mikrofon; ses yalnızca cihazda işlenir) =====================
+    // Çalışma biçimi: mikrofonun ses seviyesi izlenir; sessizlikten sese her geçiş bir zikir sayılır.
+    // Ne söylendiği anlaşılmaz; yalnızca "ses geldi" bilgisi kullanılır. Kaydedilmez, hiçbir yere gönderilmez.
+    const VOICE_GAPS = { short: 450, mid: 800, long: 1200 };   // iki sayım arasındaki en kısa süre (ms)
+    const voice = { stream: null, src: null, an: null, buf: null, timer: 0, env: 0, floor: 0.01, calibEnd: 0, calibN: 0, calibSum: 0,
+                    ready: false, active: false, peak: 0, lastLoud: 0, fbuf: null, lastCount: 0, quietSince: 0, blockUntil: 0, hitTimer: 0 };
+    let voiceSens = Math.min(10, Math.max(1, store.int('zikir_voice_sens', 6)));
+    let voiceGap = VOICE_GAPS[localStorage.getItem('zikir_voice_gap')] ? localStorage.getItem('zikir_voice_gap') : 'mid';
+
+    function voiceBlock(ms) { voice.blockUntil = Math.max(voice.blockUntil, Date.now() + ms); }
+    function voiceThresholds() {
+        const k = 7 - 0.5 * voiceSens;                 // taban gürültünün kaç katı sayılsın
+        const minAbs = 0.022 - 0.0014 * voiceSens;     // çok sessiz ortamda bile alt sınır
+        const on = Math.max(minAbs, voice.floor * k);
+        return { on: on, off: on * 0.55 };
+    }
+    function voiceStatus(msg, isErr) {
+        const el = document.getElementById('voiceStatus');
+        el.textContent = msg || ''; el.classList.toggle('err', !!isErr);
+    }
+    function voicePaint(th) {
+        const fill = document.getElementById('voiceFill');
+        const lvl = th ? Math.min(1, voice.env / (th.on * 2.2)) : Math.min(1, voice.env * 8);
+        fill.style.width = (lvl * 100).toFixed(1) + '%';
+    }
+    function voiceHit() {
+        const m = document.getElementById('voiceMeter');
+        m.classList.add('hit'); clearTimeout(voice.hitTimer);
+        voice.hitTimer = setTimeout(() => m.classList.remove('hit'), 140);
+    }
+    function voiceTick() {
+        if (!voiceOn || !voice.an) return;
+        let sum = 0, n;
+        if (voice.fbuf && voice.an.getFloatTimeDomainData) {          // daha hassas (kısık sesleri de yakalar)
+            voice.an.getFloatTimeDomainData(voice.fbuf); n = voice.fbuf.length;
+            for (let i = 0; i < n; i++) { const v = voice.fbuf[i]; sum += v * v; }
+        } else {
+            voice.an.getByteTimeDomainData(voice.buf); n = voice.buf.length;
+            for (let i = 0; i < n; i++) { const v = (voice.buf[i] - 128) / 128; sum += v * v; }
+        }
+        const rms = Math.sqrt(sum / n);
+        // hızlı yükselir, hızlı düşer (peş peşe kısa zikirleri ayırabilmek için)
+        voice.env = rms > voice.env ? voice.env * 0.4 + rms * 0.6 : voice.env * 0.6 + rms * 0.4;
+        const now = Date.now();
+        // 1) Başlangıçta ortam gürültüsünü ölç
+        if (now < voice.calibEnd) {
+            voice.calibSum += voice.env; voice.calibN++;
+            voice.floor = Math.min(0.05, Math.max(0.002, voice.calibSum / voice.calibN));
+            voicePaint(null); return;
+        }
+        if (!voice.ready) { voice.ready = true; voiceStatus(t.voice_ready, false); }
+        const th = voiceThresholds();
+        // 2) Gerçekten sessizken (son yüksek sesten 0,6 sn sonra) taban gürültü uyum sağlar: hızlı iner, çok yavaş çıkar
+        if (voice.env >= th.off) voice.lastLoud = now;
+        if (!voice.active && now - voice.lastLoud > 600) {
+            voice.floor = voice.env < voice.floor ? voice.floor * 0.9 + voice.env * 0.1 : voice.floor + (voice.env - voice.floor) * 0.01;
+            voice.floor = Math.min(0.05, Math.max(0.002, voice.floor));
+        }
+        // 3) Engelli süre (hedef tamamlanma titreşimi): sayma, ama sesi "yutulmuş" say
+        if (now < voice.blockUntil) { voice.active = voice.env > th.off; voicePaint(th); return; }
+        if (!voice.active) {
+            if (voice.env > th.on) {
+                voice.active = true; voice.quietSince = 0; voice.peak = voice.env;
+                // Aynı zikrin içindeki ikinci hece/patlama (ara çok kısaysa) sayılmaz, sadece yutulur
+                if (now - voice.lastCount >= VOICE_GAPS[voiceGap]) { voice.lastCount = now; increment(); voiceHit(); }
+            }
+        } else {
+            voice.peak = Math.max(voice.peak, voice.env);
+            // Zikir bitti sayılması: ses, kendi tepe seviyesinin %30'unun (ve alt eşiğin) altına inip kısa süre öyle kalmalı
+            if (voice.env < Math.max(th.off, voice.peak * 0.3)) {
+                if (!voice.quietSince) voice.quietSince = now;
+                else if (now - voice.quietSince >= 60) voice.active = false;
+            } else {
+                voice.quietSince = 0;
+            }
+        }
+        voicePaint(th);
+    }
+    async function voiceStart() {
+        if (voiceOn) return;
+        const panel = document.getElementById('voicePanel');
+        const AC = window.AudioContext || window.webkitAudioContext;
+        panel.hidden = false;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !AC) { voiceStatus(t.voice_err_unsupported, true); return; }
+        voiceStatus(t.voice_calib, false);
+        let stream = null;
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } });
+            if (!audioCtx) audioCtx = new AC();
+            if (audioCtx.state === 'suspended') await audioCtx.resume();
+            voice.src = audioCtx.createMediaStreamSource(stream);
+            voice.an = audioCtx.createAnalyser(); voice.an.fftSize = 1024; voice.an.smoothingTimeConstant = 0;
+            voice.buf = new Uint8Array(voice.an.fftSize);
+            voice.fbuf = voice.an.getFloatTimeDomainData ? new Float32Array(voice.an.fftSize) : null;
+            voice.src.connect(voice.an);              // hoparlöre bağlanmaz: kendi sesini duymaz
+            voice.stream = stream;
+            Object.assign(voice, { env: 0, floor: 0.01, calibN: 0, calibSum: 0, ready: false, active: false, peak: 0, lastLoud: 0, lastCount: 0, quietSince: 0, blockUntil: 0 });
+            voice.calibEnd = Date.now() + 1500;
+            stream.getAudioTracks().forEach(tr => tr.addEventListener('ended', voiceStop));
+            voiceOn = true;
+            voice.timer = setInterval(voiceTick, 30);
+            updateToolButtons(); keepAwake();
+        } catch (e) {
+            if (stream) stream.getTracks().forEach(tr => tr.stop());
+            const n = e && e.name;
+            voiceStatus(n === 'NotAllowedError' || n === 'SecurityError' ? t.voice_err_denied
+                      : (n === 'NotFoundError' || n === 'OverconstrainedError') ? t.voice_err_none : t.voice_err_generic, true);
+        }
+    }
+    function voiceStop() {
+        const wasOn = voiceOn;
+        voiceOn = false;
+        clearInterval(voice.timer); voice.timer = 0;
+        try { if (voice.src) voice.src.disconnect(); } catch (e) { /* zaten bağlı değil */ }
+        if (voice.stream) voice.stream.getTracks().forEach(tr => tr.stop());
+        voice.stream = voice.src = voice.an = voice.buf = voice.fbuf = null;
+        document.getElementById('voicePanel').hidden = true;
+        updateToolButtons();
+        return wasOn;
+    }
+    function toggleVoice() { if (voiceOn) voiceStop(); else voiceStart(); }
+    function paintVoiceGap() {
+        document.querySelectorAll('.voice-gap').forEach(b => b.classList.toggle('active', b.dataset.gap === voiceGap));
+    }
+    function initVoiceUI() {
+        const sl = document.getElementById('voiceSens');
+        sl.value = voiceSens;
+        sl.addEventListener('input', () => { voiceSens = parseInt(sl.value, 10) || 6; store.set('zikir_voice_sens', voiceSens); });
+        document.getElementById('voiceGaps').addEventListener('click', e => {
+            const b = e.target.closest('.voice-gap'); if (!b) return;
+            voiceGap = b.dataset.gap; localStorage.setItem('zikir_voice_gap', voiceGap); paintVoiceGap();
+        });
+        paintVoiceGap();
+        // Uygulamadan çıkınca veya sekme gizlenince mikrofonu bırak (gizlilik + pil); tekrar açmak için düğmeye dokunulur
+        document.addEventListener('visibilitychange', () => { if (document.hidden && voiceOn) voiceStop(); });
+        window.addEventListener('pagehide', () => { if (voiceOn) voiceStop(); });
+    }
 
     // ===================== GÖRÜNÜM MODLARI =====================
     const TAU = Math.PI * 2;
@@ -703,7 +902,7 @@
         });
     }
     function playBeadClick(done) {
-        if (!soundOn) return;
+        if (!soundOn || voiceOn) return;
         try {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -813,7 +1012,7 @@
     }
     // Plastik "tık": kısa, keskin; hedef dolunca çift tık
     function playTallyClick(done) {
-        if (!soundOn) return;
+        if (!soundOn || voiceOn) return;
         try {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -974,7 +1173,7 @@
             if (t[key]) { el.title = t[key]; el.setAttribute('aria-label', t[key]); }
         });
         document.title = t.page_title;
-        updateThemeButton(); updateThemeColor(); updateToolButtons();
+        updateThemeButton(); updateThemeColor(); updateToolButtons(); initVoiceUI();
 
         // Klasik modda yalnızca ortadaki düğme sayar; parmak ve tesbih modunda sahnenin her yerine dokunmak sayar
         stage.addEventListener('click', e => { if (mode === 'classic' && !e.target.closest('#clickArea')) return; if (inResetZone(e)) return; increment(); });
