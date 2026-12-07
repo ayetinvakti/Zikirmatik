@@ -211,8 +211,13 @@
         .voice-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.82rem; color: var(--text-color); }
         .voice-row input[type=range] { flex: 1; max-width: 55%; accent-color: var(--accent-color); }
         .voice-gaps { display: flex; gap: 6px; }
-        .voice-gap { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--btn-bg); color: var(--text-color); font: inherit; font-size: 0.8rem; cursor: pointer; touch-action: manipulation; }
-        .voice-gap.active { border-color: var(--accent-color); color: var(--accent-color); font-weight: 700; }
+        .voice-gap, .voice-eng { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--btn-bg); color: var(--text-color); font: inherit; font-size: 0.8rem; cursor: pointer; touch-action: manipulation; }
+        .voice-gap.active, .voice-eng.active { border-color: var(--accent-color); color: var(--accent-color); font-weight: 700; }
+        .voice-engines { display: flex; gap: 6px; }
+        .voice-eng { flex: 1; }
+        .voice-block { display: flex; flex-direction: column; gap: 10px; }
+        .voice-block[hidden] { display: none; }
+        .voice-heard { font-size: 0.85rem; color: var(--text-color); min-height: 1.4em; word-break: break-word; padding: 8px 10px; border: 1px dashed var(--border-color); border-radius: 10px; }
         .voice-hint { font-size: 0.72rem; color: var(--text-muted); line-height: 1.45; }
         @media (hover: hover) {
             .tool-btn:hover { background-color: var(--btn-hover); }
@@ -391,20 +396,31 @@
         <button type="button" class="tool-btn" id="btnVoice" onclick="toggleVoice()" aria-pressed="false"></button>
     </div>
     <div class="voice-panel" id="voicePanel" hidden>
-        <div class="voice-meter" id="voiceMeter" aria-hidden="true"><div class="voice-meter-fill" id="voiceFill"></div><div class="voice-meter-mark"></div></div>
-        <div class="voice-status" id="voiceStatus" role="status" aria-live="polite"></div>
-        <label class="voice-row"><span data-i18n="voice_sens">Hassasiyet</span><input type="range" id="voiceSens" min="1" max="10" step="1"></label>
-        <div class="voice-row"><span data-i18n="voice_len">Zikir uzunluğu</span>
-            <div class="voice-gaps" id="voiceGaps" role="group">
-                <button type="button" class="voice-gap" data-gap="short" data-i18n="gap_short">Kısa</button>
-                <button type="button" class="voice-gap" data-gap="mid" data-i18n="gap_mid">Orta</button>
-                <button type="button" class="voice-gap" data-gap="long" data-i18n="gap_long">Uzun</button>
-            </div>
+        <div class="voice-engines" id="voiceEngines" role="group">
+            <button type="button" class="voice-eng" data-engine="level" data-i18n="voice_engine_level">Ses darbesi</button>
+            <button type="button" class="voice-eng" data-engine="speech" data-i18n="voice_engine_speech">Kelime tanıma (deneysel)</button>
         </div>
-        <label class="voice-row"><span data-i18n="voice_filter">Öksürük ve gürültüyü ele</span><input type="checkbox" class="voice-check" id="voiceFilter"></label>
-        <div class="voice-hint" data-i18n="voice_filter_hint"></div>
-        <div class="voice-hint" data-i18n="gap_hint"></div>
-        <div class="voice-hint" data-i18n="voice_note"></div>
+        <div class="voice-status" id="voiceStatus" role="status" aria-live="polite"></div>
+        <div class="voice-block" id="voiceLevelCtl">
+            <div class="voice-meter" id="voiceMeter" aria-hidden="true"><div class="voice-meter-fill" id="voiceFill"></div><div class="voice-meter-mark"></div></div>
+            <label class="voice-row"><span data-i18n="voice_sens">Hassasiyet</span><input type="range" id="voiceSens" min="1" max="10" step="1"></label>
+            <div class="voice-row"><span data-i18n="voice_len">Zikir uzunluğu</span>
+                <div class="voice-gaps" id="voiceGaps" role="group">
+                    <button type="button" class="voice-gap" data-gap="short" data-i18n="gap_short">Kısa</button>
+                    <button type="button" class="voice-gap" data-gap="mid" data-i18n="gap_mid">Orta</button>
+                    <button type="button" class="voice-gap" data-gap="long" data-i18n="gap_long">Uzun</button>
+                </div>
+            </div>
+            <label class="voice-row"><span data-i18n="voice_filter">Öksürük ve gürültüyü ele</span><input type="checkbox" class="voice-check" id="voiceFilter"></label>
+            <div class="voice-hint" data-i18n="voice_filter_hint"></div>
+            <div class="voice-hint" data-i18n="gap_hint"></div>
+            <div class="voice-hint" data-i18n="voice_note"></div>
+        </div>
+        <div class="voice-block" id="voiceSpeechCtl" hidden>
+            <div class="voice-heard" id="voiceHeard" aria-live="off"></div>
+            <div class="voice-hint" data-i18n="voice_speech_hint"></div>
+            <div class="voice-hint" data-i18n="voice_speech_privacy"></div>
+        </div>
     </div>
 </div>
 
@@ -438,6 +454,12 @@
             remainder_text: "Kalan: ", rounds_text: "Tur: ", total_text: "Toplam: ",
             reset_confirm: "Sayacı sıfırlamak istediğinize emin misiniz?",
             voice_filter: "Öksürük ve gürültüyü ele", voice_filter_hint: "Açıkken yalnızca ses telleriyle çıkan zikir sayılır; öksürük, nefes ve gürültü sayılmaz. Fısıltıyla zikir çekiyorsanız kapatın.",
+            voice_engine_level: "Ses darbesi", voice_engine_speech: "Kelime tanıma (deneysel)", voice_heard: "Duyulan: ",
+            voice_speech_hint: "Üstte seçili zikri (Sübhanallah / Elhamdülillah / Allahu Ekber) arar; hiçbiri seçili değilse üçünü de sayar. Duyduğu metin yukarıda görünür; öksürük kelime olmadığı için sayılmaz. Uygulama sesleri kapalıdır, ekran açık kalır.",
+            voice_speech_privacy: "Bu modda ses, tarayıcınızın konuşma tanıma servisine (iPhone'da Apple, Chrome'da Google) gönderilebilir ve internet gerekir. Bu sitede saklanmaz.",
+            voice_ready_speech: "Dinliyor — zikri söyleyin", voice_err_speech_unsupported: "Bu tarayıcıda kelime tanıma yok (ana ekrana eklenmiş uygulamada da çalışmayabilir). Ses darbesi modunu kullanın.",
+            voice_err_speech_denied: "Konuşma tanıma izni verilmedi veya kapalı. Tarayıcının mikrofon/konuşma iznini ve (iPhone'da) Dikte ve Siri ayarını kontrol edin.",
+            voice_err_speech_network: "Konuşma tanıma servisine ulaşılamadı. İnternet bağlantısını kontrol edin.", voice_err_speech_stopped: "Dinleme durdu. Yeniden başlatmak için düğmeye dokunun.",
             voice_off: "🎙️ Sesle Say", voice_on: "🎙️ Dinliyor (kapat)", voice_sens: "Hassasiyet", voice_len: "Zikir uzunluğu",
             gap_short: "Kısa", gap_mid: "Orta", gap_long: "Uzun",
             gap_hint: "Kısa: Allah, Hû · Orta: Sübhanallah · Uzun: Elhamdülillah, Allahu Ekber. Her zikir bir kez sayılır; zikirler arasında kısa bir ara bırakın.",
@@ -457,6 +479,12 @@
             remainder_text: "Remaining: ", rounds_text: "Rounds: ", total_text: "Total: ",
             reset_confirm: "Are you sure you want to reset the counter?",
             voice_filter: "Ignore coughs and noise", voice_filter_hint: "When on, only voiced dhikr is counted; coughs, breath and noise are ignored. Turn it off if you whisper your dhikr.",
+            voice_engine_level: "Sound level", voice_engine_speech: "Word recognition (beta)", voice_heard: "Heard: ",
+            voice_speech_hint: "Listens for the dhikr selected above (Subhanallah / Alhamdulillah / Allahu Akbar); if none is selected it counts all three. What it heard is shown above; a cough is not a word, so it is not counted. App sounds are muted and the screen stays on.",
+            voice_speech_privacy: "In this mode your audio may be sent to your browser's speech recognition service (Apple on iPhone, Google in Chrome) and an internet connection is needed. It is not stored on this site.",
+            voice_ready_speech: "Listening — say your dhikr", voice_err_speech_unsupported: "Word recognition is not available in this browser (it may not work in a home-screen app either). Use the sound level mode.",
+            voice_err_speech_denied: "Speech recognition permission was denied or is off. Check the browser's microphone/speech permission and (on iPhone) the Dictation and Siri setting.",
+            voice_err_speech_network: "Could not reach the speech recognition service. Check your internet connection.", voice_err_speech_stopped: "Listening stopped. Tap the button to start again.",
             voice_off: "🎙️ Count by voice", voice_on: "🎙️ Listening (turn off)", voice_sens: "Sensitivity", voice_len: "Dhikr length",
             gap_short: "Short", gap_mid: "Medium", gap_long: "Long",
             gap_hint: "Short: Allah, Hu · Medium: Subhanallah · Long: Alhamdulillah, Allahu Akbar. Each dhikr counts once; leave a short pause between them.",
@@ -476,6 +504,12 @@
             remainder_text: "المتبقي: ", rounds_text: "الدورات: ", total_text: "المجموع: ",
             reset_confirm: "هل أنت متأكد من رغبتك في تصفير العداد؟",
             voice_filter: "تجاهل السعال والضوضاء", voice_filter_hint: "عند التفعيل يُحسب الذكر المنطوق بالصوت فقط، ويُتجاهل السعال والنَّفَس والضوضاء. أوقفه إذا كنت تذكر همساً.",
+            voice_engine_level: "مستوى الصوت", voice_engine_speech: "التعرف على الكلمات (تجريبي)", voice_heard: "المسموع: ",
+            voice_speech_hint: "يستمع إلى الذكر المحدد أعلاه (سبحان الله / الحمد لله / الله أكبر)؛ وإن لم يُحدَّد شيء فيحسب الثلاثة. يظهر النص المسموع أعلاه؛ والسعال ليس كلمة فلا يُحسب. أصوات التطبيق مغلقة وتبقى الشاشة مضاءة.",
+            voice_speech_privacy: "في هذا الوضع قد يُرسَل الصوت إلى خدمة التعرف على الكلام في متصفحك (Apple على iPhone وGoogle في Chrome) ويلزم الاتصال بالإنترنت. لا يُخزَّن في هذا الموقع.",
+            voice_ready_speech: "يستمع — قل الذكر", voice_err_speech_unsupported: "التعرف على الكلمات غير متاح في هذا المتصفح (وقد لا يعمل في التطبيق المضاف للشاشة الرئيسية). استخدم وضع مستوى الصوت.",
+            voice_err_speech_denied: "لم يُسمح بالتعرف على الكلام أو هو معطّل. تحقق من إذن الميكروفون/الكلام في المتصفح ومن إعداد الإملاء وSiri على iPhone.",
+            voice_err_speech_network: "تعذّر الوصول إلى خدمة التعرف على الكلام. تحقق من الاتصال بالإنترنت.", voice_err_speech_stopped: "توقّف الاستماع. المس الزر للبدء من جديد.",
             voice_off: "🎙️ العد بالصوت", voice_on: "🎙️ يستمع (إيقاف)", voice_sens: "الحساسية", voice_len: "طول الذكر",
             gap_short: "قصير", gap_mid: "متوسط", gap_long: "طويل",
             gap_hint: "قصير: الله، هو · متوسط: سبحان الله · طويل: الحمد لله، الله أكبر. يُحسب كل ذكر مرة واحدة؛ اترك وقفة قصيرة بين الأذكار.",
@@ -588,6 +622,7 @@
     let voiceSens = Math.min(10, Math.max(1, store.int('zikir_voice_sens', 6)));
     let voiceGap = VOICE_GAPS[localStorage.getItem('zikir_voice_gap')] ? localStorage.getItem('zikir_voice_gap') : 'mid';
     let voiceFilter = localStorage.getItem('zikir_voice_filter') !== '0';
+    let voiceEngine = localStorage.getItem('zikir_voice_engine') === 'speech' ? 'speech' : 'level';   // 'level' (ses darbesi) | 'speech' (kelime tanıma)
 
     function voiceBlock(ms) { voice.blockUntil = Math.max(voice.blockUntil, Date.now() + ms); }
     function voiceThresholds() {
@@ -692,7 +727,7 @@
         }
         voicePaint(th);
     }
-    async function voiceStart() {
+    async function voiceStartLevel() {
         if (voiceOn) return;
         const panel = document.getElementById('voicePanel');
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -725,8 +760,107 @@
                       : (n === 'NotFoundError' || n === 'OverconstrainedError') ? t.voice_err_none : t.voice_err_generic, true);
         }
     }
+    // ---- Kelime tanıma (Web Speech API; tarayıcının konuşma tanıma servisini kullanır) ----
+    // Yazıya dökülen metinde seçili zikrin geçtiği yerler sayılır; öksürük kelime olmadığı için sayılmaz.
+    const SPEECH_PATTERNS = [
+        /subhanalah/g,                    // Sübhanallah (çift harfler tekilleştirilmiş halde aranır)
+        /(?:el|al)?hamdulilah/g,          // Elhamdülillah
+        /alahu(?:ek|ak)(?:ber|bar)/g,     // Allahu Ekber / Allahu Akbar
+        /سبحانالله/g, /الحمدلله/g, /اللهاكبر/g     // Arapça yazılışlar (boşluksuz, harekesiz)
+    ];
+    const SPEECH_GROUP = [0, 1, 2, 0, 1, 2];          // desen -> zikir sırası (Sübhanallah 0, Elhamdülillah 1, Allahu Ekber 2)
+    const speech = { rec: null, wanted: false, counted: 0, pat: -2, starts: [], heard: '' };
+    function speechNorm(s) {
+        s = String(s).replace(/İ/g, 'i').replace(/ı/g, 'i').toLowerCase().normalize('NFD');
+        s = s.replace(/[\u0300-\u036f\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا');
+        s = s.replace(/[^a-z\u0600-\u06FF]/g, '');
+        return s.replace(/([a-z])\1+/g, '$1');
+    }
+    // Metinde (seçili zikir ya da hiçbiri seçili değilse üçü) kaç zikir geçtiğini sayar
+    function speechCount(text, dhikrIdx) {
+        const n = speechNorm(text);
+        let total = 0;
+        SPEECH_PATTERNS.forEach((re, i) => {
+            if (dhikrIdx >= 0 && SPEECH_GROUP[i] !== dhikrIdx) return;
+            const m = n.match(re); if (m) total += m.length;
+        });
+        return total;
+    }
+    function speechLang() { return activeLang === 'ar' ? 'ar-SA' : activeLang === 'en' ? 'en-US' : 'tr-TR'; }
+    function speechCleanup() {
+        speech.wanted = false;
+        const r = speech.rec; speech.rec = null;
+        if (r) { r.onresult = r.onerror = r.onend = r.onstart = null; try { r.abort(); } catch (e) { /* zaten durmuş */ } }
+    }
+    function speechFail(msg) {
+        speechCleanup(); voiceOn = false; updateToolButtons(); voiceStatus(msg, true);
+    }
+    function speechHandle(text) {
+        speech.heard = text.slice(-90);
+        document.getElementById('voiceHeard').textContent = t.voice_heard + speech.heard;
+        // Tesbihat sırasında hedef dolunca seçili zikir bir sonrakine geçer: önceden söylenenleri yeni zikir için sayma
+        if (speech.pat !== activeDhikr) { speech.pat = activeDhikr; speech.counted = speechCount(text, activeDhikr); return; }
+        const total = speechCount(text, activeDhikr);
+        if (total > speech.counted) {
+            const add = Math.min(5, total - speech.counted);
+            speech.counted = total;
+            for (let k = 0; k < add; k++) increment();
+            voiceHit();
+        }
+        if (text.length > 3000 && speech.rec) { try { speech.rec.stop(); } catch (e) { /* yeniden başlayacak */ } }   // uzayan oturumu tazele
+    }
+    function speechBegin() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const rec = new SR();
+        rec.lang = speechLang(); rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+        speech.rec = rec; speech.counted = 0; speech.pat = activeDhikr;
+        rec.onstart = () => { voiceStatus(t.voice_ready_speech, false); };
+        rec.onresult = e => {
+            let txt = '';
+            for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript + ' ';
+            speechHandle(txt);
+        };
+        rec.onerror = e => {
+            const c = e && e.error;
+            if (c === 'not-allowed' || c === 'service-not-allowed' || c === 'audio-capture') speechFail(t.voice_err_speech_denied);
+            else if (c === 'network') speechFail(t.voice_err_speech_network);
+            /* 'no-speech', 'aborted': onend yeniden başlatır */
+        };
+        rec.onend = () => {
+            if (!speech.wanted || speech.rec !== rec) return;
+            const now = Date.now();
+            speech.starts = speech.starts.filter(x => now - x < 8000); speech.starts.push(now);
+            if (speech.starts.length > 5) { speechFail(t.voice_err_speech_stopped); return; }    // sürekli kopuyorsa dur
+            setTimeout(() => { if (speech.wanted && voiceOn) { try { speechBegin(); } catch (err) { speechFail(t.voice_err_speech_stopped); } } }, 250);
+        };
+        rec.start();
+    }
+    function voiceStartSpeech() {
+        if (voiceOn) return;
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        document.getElementById('voicePanel').hidden = false;
+        document.getElementById('voiceHeard').textContent = '';
+        if (!SR) { voiceStatus(t.voice_err_speech_unsupported, true); return; }
+        voiceStatus(t.voice_ready_speech, false);
+        speech.wanted = true; speech.starts = [];
+        voiceOn = true;                                   // uygulama sesleri kapanır
+        try { speechBegin(); } catch (e) { speechFail(t.voice_err_speech_denied); return; }
+        updateToolButtons(); keepAwake();
+    }
+    function voiceShowEngine() {
+        document.getElementById('voiceLevelCtl').hidden = voiceEngine !== 'level';
+        document.getElementById('voiceSpeechCtl').hidden = voiceEngine !== 'speech';
+        document.querySelectorAll('.voice-eng').forEach(b => b.classList.toggle('active', b.dataset.engine === voiceEngine));
+    }
+    function voiceStart() {
+        voiceShowEngine();
+        document.getElementById('voicePanel').hidden = false;
+        if (voiceEngine === 'speech') voiceStartSpeech(); else voiceStartLevel();
+    }
+
     function voiceStop() {
         const wasOn = voiceOn;
+        speechCleanup();
         voiceOn = false;
         clearInterval(voice.timer); voice.timer = 0;
         try { if (voice.src) voice.src.disconnect(); } catch (e) { /* zaten bağlı değil */ }
@@ -752,6 +886,12 @@
             voiceGap = b.dataset.gap; localStorage.setItem('zikir_voice_gap', voiceGap); paintVoiceGap();
         });
         paintVoiceGap();
+        voiceShowEngine();
+        document.getElementById('voiceEngines').addEventListener('click', e => {
+            const b = e.target.closest('.voice-eng'); if (!b || b.dataset.engine === voiceEngine) return;
+            voiceStop(); voiceEngine = b.dataset.engine; localStorage.setItem('zikir_voice_engine', voiceEngine);
+            voiceStart();                                 // motor değişince seçileni hemen başlat (dokunuş = izin hareketi)
+        });
         // Uygulamadan çıkınca veya sekme gizlenince mikrofonu bırak (gizlilik + pil); tekrar açmak için düğmeye dokunulur
         document.addEventListener('visibilitychange', () => { if (document.hidden && voiceOn) voiceStop(); });
         window.addEventListener('pagehide', () => { if (voiceOn) voiceStop(); });
